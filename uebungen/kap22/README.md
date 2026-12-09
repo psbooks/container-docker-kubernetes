@@ -18,7 +18,7 @@ Zurück zum funktionierenden Stand:
 | 2 | Die API-Pods starten immer wieder neu. |
 | 3 | Die Oberfläche lädt, aber Aufgaben erscheinen nicht. |
 | 4 | Nach Wartungsarbeiten am Cluster ist die Anwendung nicht mehr nutzbar. |
-| 5 | Nach einer Anpassung der Ressourcen kommt die API nicht mehr hoch. |
+| 5 | Nach einer Anpassung der Ressourcen kommt die neue API-Version nicht hoch. |
 | 6 | Die API ist nicht bereit. Die Datenbank läuft angeblich. Das API-Image hat keine Shell. |
 
 Vor Fall 6 das minimierte API-Image bauen und laden (Kapitel 22.4):

@@ -1,0 +1,10 @@
+# Standardwerte – funktionieren ohne eigene Angaben (Kapitel 24.6)
+replicaCount: 2
+image:
+  repository: laufzeitinfo
+  tag: ""                 # leer = appVersion aus Chart.yaml
+  pullPolicy: IfNotPresent
+begruessung: "Hallo aus dem Helm-Chart"
+resources:
+  requests: { cpu: 10m, memory: 64Mi }
+  limits:   { cpu: 200m, memory: 64Mi }

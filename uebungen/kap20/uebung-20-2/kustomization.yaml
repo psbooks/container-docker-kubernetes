@@ -1,0 +1,14 @@
+# Übung 20.2 – vorbereitete Fehlkonfiguration (Lösung: Anhang F)
+# Anwenden:     kubectl apply -k uebungen/kap20/uebung-20-2
+# Beobachten:   kubectl -n todo scale statefulset db --replicas=0, danach kubectl -n todo get pods -w
+# Zurück:       bash todo/k8s/ausrollen.sh
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../todo/k8s/overlays/lernen
+patches:
+  - target: { kind: Deployment, name: api }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/livenessProbe/httpGet/path
+        value: /health/ready

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: laufzeitinfo
+description: Übungs-Chart für Projekt A – betreibt laufzeitinfo im Modus --dauerhaft
+type: application
+version: 0.1.0          # Version des Charts
+appVersion: "1.0.0"     # Version der Anwendung (Standard-Tag des Images)
