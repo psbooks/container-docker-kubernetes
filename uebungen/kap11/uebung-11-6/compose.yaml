@@ -1,0 +1,13 @@
+# Übung 11.6 – fehlerhafte Datei zum Analysieren (Lösung: Anhang F)
+services:
+  db:
+    image: postgres:latest
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: Sommer2026
+  web:
+    image: meine-firma/shop:latest
+    user: root
+    ports:
+      - "80:8080"
