@@ -1,4 +1,4 @@
-# Stand Kapitel 16 – Namespace der To-do-Anwendung (eingeführt in 13.4)
+# Stand Kapitel 23 – Namespace der To-do-Anwendung (eingeführt in 13.4, Labels aus 19.4 und 23.6)
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -7,4 +7,6 @@ metadata:
     app.kubernetes.io/name: todo
     app.kubernetes.io/component: namespace
     app.kubernetes.io/part-of: todo
-    gateway-zugang: erlaubt          # Kapitel 19.7: Routen aus diesem Namespace darf das Gateway annehmen
+    gateway-zugang: erlaubt                              # Kapitel 19.7: Routen aus diesem Namespace darf das Gateway annehmen
+    pod-security.kubernetes.io/enforce: restricted       # Kapitel 23.6: strengster Standard erzwungen
+    pod-security.kubernetes.io/warn: restricted          # Kapitel 23.6: Warnungen beim Anwenden
