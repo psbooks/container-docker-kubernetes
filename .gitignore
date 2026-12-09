@@ -1,0 +1,12 @@
+# Erzeugte Dateien von Builds und Tests gehören nicht ins Repository.
+bin/
+obj/
+node_modules/
+dist/
+TestResults/
+# Zugangsdaten und lokale Dateien aus den Beispielen (Kapitel 17.3, 19.6)
+geheim.env
+todo-tls.crt
+# Sicherungen aus den Beispielen (Kapitel 7.6, 18.8) – enthalten Daten
+backups/
+*.sql
