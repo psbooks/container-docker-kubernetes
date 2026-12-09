@@ -1,0 +1,126 @@
+# CI der To-do-Anwendung (Kapitel 25.2, 25.6)
+# Läuft bei jedem Push und Pull Request: bauen, testen, prüfen.
+# Images werden nur auf dem Hauptzweig veröffentlicht (Tag = Commit-Kennung).
+# Fremde Bausteine sind auf vollständige Commit-Kennungen festgelegt (Kapitel 25.7);
+# der Kommentar dahinter nennt die Version zum Nachschlagen.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Standard: nur lesen. Schreibrechte bekommt nur der Job, der sie braucht.
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    services:
+      # Integrationstests gegen eine echte Datenbank im Container (Kapitel 25.2)
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: todo_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U test -d todo_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    defaults:
+      run:
+        working-directory: todo/backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Abhängigkeiten wiederherstellen (Lockfile, Kapitel 6.9)
+        run: dotnet restore Todo.Api.Tests --locked-mode
+      - name: Bauen
+        run: dotnet build Todo.Api.Tests --no-restore -c Release
+      - name: Unit- und Integrationstests
+        env:
+          TODO_TEST_DB: "Host=localhost;Port=5432;Database=todo_test;Username=test;Password=test"
+        run: dotnet test --project Todo.Api.Tests --no-build -c Release
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: todo/frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: todo/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  pruefen:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Dockerfiles prüfen (Hadolint als Image per Digest, Kapitel 25.4)
+        run: |
+          for d in todo/backend/Dockerfile todo/frontend/Dockerfile; do
+            echo "== $d"
+            docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d \
+              hadolint --failure-threshold warning - < "$d"
+          done
+      - name: Overlays rendern und gegen das Schema prüfen (Kapitel 24.3, 25.4)
+        run: |
+          # Das Overlay lernen erwartet geheim.env – in der Pipeline genügt die Vorlage
+          cp todo/k8s/overlays/lernen/geheim.env.example todo/k8s/overlays/lernen/geheim.env
+          mkdir -p gerendert
+          for o in lernen produktion-vorlage; do
+            kubectl kustomize "todo/k8s/overlays/$o" > "gerendert/$o.yaml"
+          done
+          docker run --rm -v "$PWD/gerendert:/m:ro" \
+            ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e \
+            -strict -summary -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            /m/lernen.yaml /m/produktion-vorlage.yaml
+
+  images:
+    # Nur auf dem Hauptzweig und nur, wenn alles andere grün ist
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend, pruefen]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write          # nur dieser Job darf in die Registry schreiben
+    strategy:
+      matrix:
+        include:
+          - { name: todo-api,       context: todo/backend,  target: api }
+          - { name: todo-migration, context: todo/backend,  target: migration }
+          - { name: todo-frontend,  context: todo/frontend, target: laufzeit }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}   # kurzlebiges Token der Plattform, kein persönliches
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
+          tags: type=sha,format=long
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          target: ${{ matrix.target }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
