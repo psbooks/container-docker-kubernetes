@@ -1,0 +1,23 @@
+# Deployment für Projekt A (Kapitel 15.3, Ausgangsstand 1.0.0; Update in 15.4 durch Ändern dieser Datei) – lokal geladenes Image,
+# sonst ghcr.io/psbooks/laufzeitinfo:<version>
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: laufzeitinfo
+  namespace: uebung
+  labels: { app.kubernetes.io/name: laufzeitinfo, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+  annotations:
+    kubernetes.io/change-cause: "Version 1.0.0"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: laufzeitinfo
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: laufzeitinfo, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+    spec:
+      containers:
+        - name: laufzeitinfo
+          image: laufzeitinfo:1.0.0
+          args: ["--dauerhaft"]
