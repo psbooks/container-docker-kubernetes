@@ -1,0 +1,11 @@
+# Übung 9.2 – fehlerhafte Datei zum Analysieren (Lösung: Anhang F)
+services:
+  web:
+    image: nginx:1.29-alpine
+    ports:
+    - 127.0.0.1:8080:80
+	environment: TZ=Europe/Berlin
+  depends_on:
+      - db
+  db:
+    image: postgres:18

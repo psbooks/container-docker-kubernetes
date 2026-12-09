@@ -1,0 +1,14 @@
+# Lösung Übung 9.3 (Anhang F): Startskript als Compose-Datei
+services:
+  web:
+    image: nginx:1.29-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt}
+    volumes:
+      - daten:/var/lib/postgresql
+volumes:
+  daten:
