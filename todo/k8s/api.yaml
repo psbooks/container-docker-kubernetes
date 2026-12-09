@@ -1,4 +1,4 @@
-# Stand Kapitel 18 – API mit zwei Replikas (verbleibende Provisorien: keine Probes, keine Ressourcen)
+# Stand Kapitel 20 – API mit Probes und sauberem Beenden (verbleibendes Provisorium: keine Ressourcen)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -13,11 +13,30 @@ spec:
     metadata:
       labels: { app.kubernetes.io/name: todo-api, app.kubernetes.io/component: api, app.kubernetes.io/part-of: todo }
     spec:
+      # preStop-Wartezeit (5 s) + Abschaltzeit von ASP.NET Core (bis 30 s) < Schonfrist (20.6)
+      terminationGracePeriodSeconds: 45
       containers:
         - name: api
           image: todo-api:1.0.0-dev
           ports:
             - { name: http, containerPort: 8080 }
+          startupProbe:                 # großzügig: bis zu 60 s für den Start
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:                # nur der Prozess – nie Abhängigkeiten (20.2)
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:               # mit Datenbank; Zeitlimit > 3 s Prüfdauer der API (20.5)
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 2
+          lifecycle:
+            preStop:
+              sleep: { seconds: 5 }     # eingebaute Warte-Aktion, keine Shell nötig (20.6)
           envFrom:
             - configMapRef: { name: todo-config }   # ASPNETCORE_ENVIRONMENT, Log-Stufe, DB_HOST, DB_NAME
           env:
