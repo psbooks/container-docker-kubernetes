@@ -1,6 +1,7 @@
-# To-do-Anwendung mit fertigen Images (Kapitel 9) – beschreibt dasselbe wie kap08/todo-manuell-starten.sh
-# Start:    docker compose up -d        Prüfen:  docker compose ps
-# Werte:    .env aus .env.example anlegen (POSTGRES_PASSWORD ist Pflicht)
+# To-do-Anwendung – Laufzeitbetrieb
+# Start:    docker compose up -d --build
+# Stopp:    docker compose down          (Daten bleiben)
+# ACHTUNG:  docker compose down -v       (löscht auch die Datenbank)
 name: todo
 
 services:
@@ -11,36 +12,41 @@ services:
       POSTGRES_USER: todo
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt – .env aus .env.example anlegen}
     volumes:
-      - daten:/var/lib/postgresql        # ab PostgreSQL 18 dieser Pfad (Kapitel 7.5)
+      - daten:/var/lib/postgresql
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "todo", "-d", "todo"]
       interval: 5s
       timeout: 3s
       retries: 10
       start_period: 10s
+    restart: unless-stopped
 
   migration:
-    image: ${TODO_REGISTRY:-ghcr.io/psbooks}/todo-migration:${TODO_VERSION:-1.0.0}
+    build: { context: ./backend, target: migration, args: { VERSION: "${TODO_VERSION:-1.0.0-dev}" } }
+    image: todo-migration:${TODO_VERSION:-1.0.0-dev}
     environment:
       ConnectionStrings__Todo: "Host=db;Database=todo;Username=todo;Password=${POSTGRES_PASSWORD}"
     depends_on:
-      db:
-        condition: service_healthy       # erst wenn pg_isready erfolgreich ist (Kapitel 9.7)
+      db: { condition: service_healthy }
+    restart: "no"
 
   api:
-    image: ${TODO_REGISTRY:-ghcr.io/psbooks}/todo-api:${TODO_VERSION:-1.0.0}
+    build: { context: ./backend, target: api, args: { VERSION: "${TODO_VERSION:-1.0.0-dev}" } }
+    image: todo-api:${TODO_VERSION:-1.0.0-dev}
     environment:
-      ConnectionStrings__Todo: "Host=db;Database=todo;Username=todo;Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__Todo: "Host=db;Database=todo;Username=todo;Password=${POSTGRES_PASSWORD};Maximum Pool Size=20"
     depends_on:
-      migration:
-        condition: service_completed_successfully
+      migration: { condition: service_completed_successfully }
+    restart: unless-stopped
 
   frontend:
-    image: ${TODO_REGISTRY:-ghcr.io/psbooks}/todo-frontend:${TODO_VERSION:-1.0.0}
+    build: { context: ./frontend, target: laufzeit, args: { VERSION: "${TODO_VERSION:-1.0.0-dev}" } }
+    image: todo-frontend:${TODO_VERSION:-1.0.0-dev}
     ports:
-      - "127.0.0.1:8080:8080"           # einziger veröffentlichter Port, nur lokal
+      - "127.0.0.1:${TODO_PORT:-8080}:8080"
     depends_on:
-      - api
+      api: { condition: service_started }
+    restart: unless-stopped
 
 volumes:
   daten:
