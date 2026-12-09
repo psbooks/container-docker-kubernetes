@@ -1,0 +1,9 @@
+# ConfigMap für Projekt A (Kapitel 17.2)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: begruessung
+  namespace: uebung
+  labels: { app.kubernetes.io/name: laufzeitinfo, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+data:
+  BEGRUESSUNG: "Hallo aus der ConfigMap"

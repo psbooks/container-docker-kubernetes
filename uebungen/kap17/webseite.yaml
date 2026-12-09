@@ -1,0 +1,25 @@
+# Nginx mit HTML-Datei aus einer ConfigMap (Kapitel 17.2)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: webseite
+  namespace: uebung
+  labels: { app.kubernetes.io/name: web-cm, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+data:
+  index.html: "<h1>Erste Fassung</h1>"
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-cm
+  namespace: uebung
+  labels: { app.kubernetes.io/name: web-cm, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+spec:
+  containers:
+    - name: nginx
+      image: nginx:1.29-alpine
+      volumeMounts:
+        - { name: seite, mountPath: /usr/share/nginx/html }
+  volumes:
+    - name: seite
+      configMap: { name: webseite }
