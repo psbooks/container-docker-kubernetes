@@ -1,0 +1,15 @@
+--- backend/Todo.Api/Program.cs	2026-11-18 20:38:18.708779336 +0100
++++ backend/Todo.Api/Program.cs	2026-11-18 20:42:44.372991568 +0100
+@@ -101,8 +101,10 @@
+ });
+ 
+ api.MapGet("/aufgaben/wichtig", async (TodoDb db) =>
+-    await db.Aufgaben.Where(a => !a.Erledigt && a.Prioritaet == Prioritaeten.Hoch)
+-        .OrderBy(a => a.Id).ToListAsync());
++    (await db.Aufgaben.Where(a => !a.Erledigt && a.Prioritaet == Prioritaeten.Hoch)
++        .OrderBy(a => a.Id).ToListAsync())
++        // „Optimierung“ in 1.2.1: Titel für die Übersicht auf 30 Zeichen kürzen
++        .Select(a => new { a.Id, Titel = a.Titel.Substring(0, 30), a.Prioritaet }));
+ 
+ api.MapDelete("/aufgaben/{id:int}", async (int id, TodoDb db) =>
+ {

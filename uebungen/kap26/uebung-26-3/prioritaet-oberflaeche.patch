@@ -1,0 +1,105 @@
+diff -ru frontend/package.json frontend/package.json
+--- frontend/package.json	2026-11-18 20:17:33.854680500 +0100
++++ frontend/package.json	2026-11-18 20:54:42.055777747 +0100
+@@ -1,7 +1,7 @@
+ {
+   "name": "todo-frontend",
+   "private": true,
+-  "version": "1.1.0",
++  "version": "1.3.0",
+   "type": "module",
+   "scripts": {
+     "dev": "vite --host 0.0.0.0",
+diff -ru frontend/package-lock.json frontend/package-lock.json
+--- frontend/package-lock.json	2026-11-18 20:17:33.856364298 +0100
++++ frontend/package-lock.json	2026-11-18 20:54:42.085978998 +0100
+@@ -1,12 +1,12 @@
+ {
+   "name": "todo-frontend",
+-  "version": "1.1.0",
++  "version": "1.3.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "todo-frontend",
+-      "version": "1.1.0",
++      "version": "1.3.0",
+       "dependencies": {
+         "react": "^19.3.1",
+         "react-dom": "^19.3.1"
+diff -ru frontend/src/app.css frontend/src/app.css
+--- frontend/src/app.css	2026-11-18 20:17:33.853472191 +0100
++++ frontend/src/app.css	2026-11-18 20:54:42.054980481 +0100
+@@ -12,6 +12,8 @@
+ .loeschen:hover { color: #dc2626; }
+ .fehler { color: #b91c1c; }
+ form input.datum { flex: 0 0 auto; }
++select { padding: .5rem; border: 1px solid #cbd2d9; border-radius: .4rem; background: white; }
++li select.prioritaet { margin-left: auto; margin-right: .5rem; font-size: .8rem; }
+ .faellig { color: #616e7c; font-size: .8rem; }
+ .ueberfaellig { color: #b91c1c; font-weight: 600; }
+ footer { color: #616e7c; font-size: .875rem; }
+diff -ru frontend/src/App.jsx frontend/src/App.jsx
+--- frontend/src/App.jsx	2026-11-18 20:17:33.853836236 +0100
++++ frontend/src/App.jsx	2026-11-18 20:54:42.053990084 +0100
+@@ -10,10 +10,13 @@
+   return antwort.status === 204 ? null : antwort.json()
+ }
+ 
++const PRIORITAETEN = [[1, 'hoch'], [2, 'normal'], [3, 'niedrig']]
++
+ export default function App() {
+   const [aufgaben, setAufgaben] = useState([])
+   const [titel, setTitel] = useState('')
+   const [faellig, setFaellig] = useState('')   // seit 1.1.0
++  const [prioritaet, setPrioritaet] = useState(2)   // seit 1.3.0 (API seit 1.2.0)
+   const [fehler, setFehler] = useState(null)
+   const [info, setInfo] = useState(null)
+ 
+@@ -28,9 +31,10 @@
+     e.preventDefault()
+     if (!titel.trim()) return
+     try {
+-      await api('/aufgaben', { method: 'POST', body: JSON.stringify({ titel, faelligAm: faellig || null }) })
++      await api('/aufgaben', { method: 'POST', body: JSON.stringify({ titel, faelligAm: faellig || null, prioritaet }) })
+       setTitel('')
+       setFaellig('')
++      setPrioritaet(2)
+       laden()
+     } catch (err) { setFehler(err.message) }
+   }
+@@ -42,6 +46,13 @@
+     } catch (err) { setFehler(err.message) }
+   }
+ 
++  async function prioritaetSetzen(a, wert) {
++    try {
++      await api(`/aufgaben/${a.id}/prioritaet`, { method: 'PUT', body: JSON.stringify({ prioritaet: Number(wert) }) })
++      laden()
++    } catch (err) { setFehler(err.message) }
++  }
++
+   async function loeschen(a) {
+     try {
+       await api(`/aufgaben/${a.id}`, { method: 'DELETE' })
+@@ -60,6 +71,9 @@
+       <form onSubmit={anlegen}>
+         <input value={titel} onChange={e => setTitel(e.target.value)} placeholder="Neue Aufgabe" maxLength={200} aria-label="Neue Aufgabe" />
+         <input type="date" className="datum" value={faellig} onChange={e => setFaellig(e.target.value)} aria-label="Fällig am" />
++        <select value={prioritaet} onChange={e => setPrioritaet(Number(e.target.value))} aria-label="Priorität">
++          {PRIORITAETEN.map(([wert, name]) => <option key={wert} value={wert}>{name}</option>)}
++        </select>
+         <button type="submit">Hinzufügen</button>
+       </form>
+       {fehler && <p className="fehler" role="alert">Fehler: {fehler}</p>}
+@@ -75,6 +89,9 @@
+                 </small>
+               )}
+             </label>
++            <select className="prioritaet" value={a.prioritaet ?? 2} onChange={e => prioritaetSetzen(a, e.target.value)} aria-label={`Priorität von ${a.titel}`}>
++              {PRIORITAETEN.map(([wert, name]) => <option key={wert} value={wert}>{name}</option>)}
++            </select>
+             <button className="loeschen" onClick={() => loeschen(a)} aria-label={`${a.titel} löschen`}>×</button>
+           </li>
+         ))}
