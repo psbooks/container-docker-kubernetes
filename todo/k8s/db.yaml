@@ -1,13 +1,13 @@
-# Stand Kapitel 17 – PROVISORIUM: Datenbank als Deployment ohne dauerhaften Speicher
-# (abgelöst in Kapitel 18 durch ein StatefulSet mit PVC). Zugangsdaten aus ConfigMap und Secret (17.5).
+# Stand Kapitel 18 – PostgreSQL als StatefulSet mit eigenem Speicher (Kapitel 18.4, 18.5)
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: db
   namespace: todo
   labels: { app.kubernetes.io/name: todo-db, app.kubernetes.io/component: datenbank, app.kubernetes.io/part-of: todo }
 spec:
-  replicas: 1
+  serviceName: db-headless
+  replicas: 1                      # ein StatefulSet macht PostgreSQL nicht hochverfügbar (18.4)
   selector:
     matchLabels: { app.kubernetes.io/name: todo-db }
   template:
@@ -26,7 +26,30 @@ spec:
               valueFrom: { secretKeyRef: { name: todo-db, key: DB_USER } }
             - name: POSTGRES_PASSWORD
               valueFrom: { secretKeyRef: { name: todo-db, key: DB_PASSWORD } }
+          volumeMounts:
+            - { name: daten, mountPath: /var/lib/postgresql }   # Pfad ab PostgreSQL 18 (7.5)
+  volumeClaimTemplates:
+    - metadata:
+        name: daten
+        labels: { app.kubernetes.io/name: todo-db, app.kubernetes.io/component: datenbank, app.kubernetes.io/part-of: todo }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 1Gi } }
 ---
+# Headless Service für das StatefulSet (stabiler Name db-0.db-headless)
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-headless
+  namespace: todo
+  labels: { app.kubernetes.io/name: todo-db, app.kubernetes.io/component: datenbank, app.kubernetes.io/part-of: todo }
+spec:
+  clusterIP: None
+  selector: { app.kubernetes.io/name: todo-db }
+  ports:
+    - { name: postgres, port: 5432, targetPort: postgres }
+---
+# Client-Service: unverändert gegenüber Kapitel 16 – API und Migration merken nichts vom Umbau
 apiVersion: v1
 kind: Service
 metadata:
