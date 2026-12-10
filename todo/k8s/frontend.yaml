@@ -1,4 +1,4 @@
-# Stand Kapitel 16 – Frontend (Nginx) mit zwei Replikas; Zugriff zunächst per port-forward (Provisorium → Kapitel 19)
+# Stand Kapitel 19 – Frontend (Nginx) mit zwei Replikas; Zugriff über das Gateway (Kapitel 19)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
