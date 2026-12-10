@@ -47,6 +47,15 @@ public class OhneDatenbankTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, antwort.StatusCode);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public async Task Ungueltige_Prioritaet_wird_abgelehnt(int prioritaet)
+    {
+        var antwort = await _fabrik.CreateClient().PostAsJsonAsync("/api/aufgaben", new { titel = "Test", prioritaet }, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, antwort.StatusCode);
+    }
+
     [Fact]
     public async Task Fehlersimulation_ist_standardmaessig_aus()
     {

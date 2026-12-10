@@ -70,7 +70,10 @@ api.MapPost("/aufgaben", async (NeueAufgabe neu, TodoDb db) =>
 {
     if (string.IsNullOrWhiteSpace(neu.Titel) || neu.Titel.Length > 200)
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["titel"] = ["Titel fehlt oder ist länger als 200 Zeichen."] });
-    var aufgabe = new Aufgabe { Titel = neu.Titel.Trim() };
+    var prioritaet = neu.Prioritaet ?? Prioritaeten.Normal;
+    if (!Prioritaeten.Gueltig(prioritaet))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["prioritaet"] = ["Priorität muss 1 (hoch), 2 (normal) oder 3 (niedrig) sein."] });
+    var aufgabe = new Aufgabe { Titel = neu.Titel.Trim(), FaelligAm = neu.FaelligAm, Prioritaet = prioritaet };
     db.Aufgaben.Add(aufgabe);
     await db.SaveChangesAsync();
     return Results.Created($"/api/aufgaben/{aufgabe.Id}", aufgabe);
@@ -84,6 +87,22 @@ api.MapPut("/aufgaben/{id:int}/erledigt", async (int id, ErledigtStatus status, 
     await db.SaveChangesAsync();
     return Results.Ok(aufgabe);
 });
+
+// Seit Version 1.2.0 (Kapitel 26.8): Priorität ändern und offene wichtige Aufgaben abfragen
+api.MapPut("/aufgaben/{id:int}/prioritaet", async (int id, PrioritaetStatus status, TodoDb db) =>
+{
+    if (!Prioritaeten.Gueltig(status.Prioritaet))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["prioritaet"] = ["Priorität muss 1 (hoch), 2 (normal) oder 3 (niedrig) sein."] });
+    var aufgabe = await db.Aufgaben.FindAsync(id);
+    if (aufgabe is null) return Results.NotFound();
+    aufgabe.Prioritaet = status.Prioritaet;
+    await db.SaveChangesAsync();
+    return Results.Ok(aufgabe);
+});
+
+api.MapGet("/aufgaben/wichtig", async (TodoDb db) =>
+    await db.Aufgaben.Where(a => !a.Erledigt && a.Prioritaet == Prioritaeten.Hoch)
+        .OrderBy(a => a.Id).ToListAsync());
 
 api.MapDelete("/aufgaben/{id:int}", async (int id, TodoDb db) =>
 {
@@ -110,5 +129,6 @@ if (simulation.Aktiv)
 
 app.Run();
 
-record NeueAufgabe(string Titel);
+record NeueAufgabe(string Titel, DateOnly? FaelligAm, int? Prioritaet);
 record ErledigtStatus(bool Erledigt);
+record PrioritaetStatus(int Prioritaet);

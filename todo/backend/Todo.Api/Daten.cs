@@ -14,12 +14,34 @@ public class Aufgabe
     public bool Erledigt { get; set; }
 
     public DateTimeOffset ErstelltAm { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>Optionales Fälligkeitsdatum (seit Version 1.1.0, Kapitel 11.5).</summary>
+    public DateOnly? FaelligAm { get; set; }
+
+    /// <summary>1 = hoch, 2 = normal, 3 = niedrig (seit Version 1.2.0, Kapitel 26.8).</summary>
+    public int Prioritaet { get; set; } = Prioritaeten.Normal;
+}
+
+/// <summary>Erlaubte Werte für die Priorität.</summary>
+public static class Prioritaeten
+{
+    public const int Hoch = 1, Normal = 2, Niedrig = 3;
+    public static bool Gueltig(int wert) => wert is >= Hoch and <= Niedrig;
 }
 
 /// <summary>Datenbankzugriff über Entity Framework Core.</summary>
 public class TodoDb(DbContextOptions<TodoDb> options) : DbContext(options)
 {
     public DbSet<Aufgabe> Aufgaben => Set<Aufgabe>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // Standardwert in der Datenbank: Ältere API-Versionen kennen die Spalte nicht und lassen sie
+        // beim Einfügen weg – das Schema bleibt abwärtskompatibel (erst erweitern, später aufräumen, Kapitel 25.5).
+        modelBuilder.Entity<Aufgabe>().Property(a => a.Prioritaet)
+            .HasDefaultValue(Prioritaeten.Normal)
+            .HasSentinel(0);
+    }
 }
 
 /// <summary>

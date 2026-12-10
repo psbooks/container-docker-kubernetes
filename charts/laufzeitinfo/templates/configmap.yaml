@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-laufzeitinfo
+  labels: {{- include "laufzeitinfo.labels" . | nindent 4 }}
+data:
+  BEGRUESSUNG: {{ .Values.begruessung | quote }}

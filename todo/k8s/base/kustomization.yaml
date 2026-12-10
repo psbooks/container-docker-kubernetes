@@ -1,0 +1,31 @@
+# Basis der To-do-Anwendung (Kapitel 24.3): alle Ressourcen aus Kapitel 16–23,
+# ohne umgebungsspezifische Werte. Wird nie direkt angewendet, nur über ein Overlay.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: todo
+resources:
+  - namespace.yaml
+  - serviceaccounts.yaml
+  - db-init.yaml
+  - db.yaml
+  - api.yaml
+  - hpa.yaml
+  - frontend.yaml
+  - route.yaml
+  - backup.yaml
+  - netzwerk.yaml
+  - rolle-lesen.yaml
+# Unkritische Konfiguration als Generator: ändert sich der Inhalt, ändert sich der Name
+# (Prüfsumme) – und damit startet automatisch ein Rollout (Kapitel 24.2, 17.6).
+configMapGenerator:
+  - name: todo-config
+    options:
+      labels: { app.kubernetes.io/name: todo-config, app.kubernetes.io/component: konfiguration }
+    literals:
+      - DB_HOST=db
+      - DB_NAME=todo
+      - ASPNETCORE_ENVIRONMENT=Production
+      - Logging__LogLevel__Default=Information
+labels:
+  - pairs: { app.kubernetes.io/part-of: todo }
+    includeSelectors: false     # nur Metadaten – Selektoren bestehender Deployments sind unveränderlich (24.3)
