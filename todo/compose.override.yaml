@@ -1,0 +1,32 @@
+# Entwicklungsmodus (Kapitel 11.1) – wird von „docker compose“ automatisch zusätzlich geladen.
+# Laufzeitbetrieb ohne diese Datei:  docker compose -f compose.yaml up -d
+# Entwicklung mit Live-Aktualisierung: docker compose up -d --build && docker compose watch
+services:
+  frontend:
+    build:
+      target: dev                       # Vite-Entwicklungsserver statt Nginx
+    image: todo-frontend-dev:${TODO_VERSION:-1.0.0-dev}   # eigener Name: das Laufzeit-Image bleibt unberührt
+    ports: !override                    # Liste ersetzen statt anhängen (Kapitel 11.2)
+      - "127.0.0.1:5173:5173"
+    read_only: false                    # Vite schreibt Zwischendateien und watch überträgt Quellcode (Kapitel 11.6)
+    deploy:
+      resources:
+        limits: { memory: 512M }        # Vite braucht deutlich mehr als Nginx
+    develop:
+      watch:
+        - action: sync                  # Quellcode in den laufenden Container übertragen
+          path: ./frontend/src
+          target: /app/src
+        - action: rebuild               # neue Abhängigkeiten → Image neu bauen
+          path: ./frontend/package.json
+
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development   # ohne Angabe gilt Production (Kapitel 1.1, 10.3)
+    develop:
+      watch:
+        - action: rebuild               # C#-Änderung → Image neu bauen und Container ersetzen
+          path: ./backend/Todo.Api
+          ignore:
+            - bin/
+            - obj/
