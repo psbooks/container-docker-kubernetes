@@ -1,0 +1,25 @@
+# Deployment für Projekt A (Kapitel 17.2, Begrüßung aus ConfigMap) – im Lerncluster lokal geladenes Image,
+# sonst ghcr.io/psbooks/laufzeitinfo:<version>
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: laufzeitinfo
+  namespace: uebung
+  labels: { app.kubernetes.io/name: laufzeitinfo, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+  annotations:
+    kubernetes.io/change-cause: "Version 1.1.0"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: laufzeitinfo
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: laufzeitinfo, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+    spec:
+      containers:
+        - name: laufzeitinfo
+          image: laufzeitinfo:1.1.0
+          args: ["--dauerhaft"]
+          envFrom:
+            - configMapRef: { name: begruessung }
