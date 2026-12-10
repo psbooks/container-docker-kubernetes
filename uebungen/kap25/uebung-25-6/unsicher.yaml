@@ -1,0 +1,19 @@
+# Übung 25.6 – absichtlich unsicherer Workflow. NICHT in .github/workflows/ ablegen. (Lösung: Anhang F)
+name: veroeffentlichen
+on:
+  push:
+    branches: [main]
+permissions: write-all
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@main
+      - name: Anmelden
+        run: echo "${{ secrets.PERSOENLICHES_TOKEN }}" | docker login ghcr.io -u meinname --password-stdin
+      - name: Fehlersuche
+        run: 'echo "Token zur Kontrolle: ${{ secrets.PERSOENLICHES_TOKEN }}"'
+      - name: Bauen und veröffentlichen
+        run: |
+          docker build -t ghcr.io/meinname/shop:latest .
+          docker push ghcr.io/meinname/shop:latest
