@@ -1,4 +1,4 @@
-# Stand Kapitel 18 – PostgreSQL als StatefulSet mit eigenem Speicher (Kapitel 18.4, 18.5)
+# Stand Kapitel 20 – PostgreSQL als StatefulSet mit eigenem Speicher (18.4, 18.5) und Probes (20.7)
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -14,11 +14,23 @@ spec:
     metadata:
       labels: { app.kubernetes.io/name: todo-db, app.kubernetes.io/component: datenbank, app.kubernetes.io/part-of: todo }
     spec:
+      terminationGracePeriodSeconds: 60  # Zeit für geordnetes Herunterfahren von PostgreSQL
       containers:
         - name: postgres
           image: postgres:18
           ports:
             - { name: postgres, containerPort: 5432 }
+          startupProbe:
+            exec: { command: ["sh", "-c", "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""] }
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            exec: { command: ["sh", "-c", "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""] }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket: { port: postgres }
+            periodSeconds: 10
           env:
             - name: POSTGRES_DB
               valueFrom: { configMapKeyRef: { name: todo-config, key: DB_NAME } }
