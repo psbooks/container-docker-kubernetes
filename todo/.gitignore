@@ -1,0 +1,4 @@
+.env
+backups/
+# Sicherungen aus den Beispielen (Kapitel 10.9, 11.2)
+*.sql
