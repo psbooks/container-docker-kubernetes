@@ -1,0 +1,21 @@
+# Stand Kapitel 23.4 – legt beim ERSTEN Start der Datenbank den Anwendungsbenutzer an.
+# Migrationsbenutzer (DB_USER) besitzt das Schema; Anwendungsbenutzer (DB_APP_USER) darf nur Daten lesen und schreiben.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: todo-db-init
+  namespace: todo
+  labels: { app.kubernetes.io/name: todo-db, app.kubernetes.io/component: datenbank, app.kubernetes.io/part-of: todo }
+data:
+  01-anwendungsbenutzer.sh: |
+    #!/bin/sh
+    set -e
+    psql -v ON_ERROR_STOP=1 -v app_user="$DB_APP_USER" -v app_pw="$DB_APP_PASSWORD" \
+         --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'SQL'
+    CREATE ROLE :"app_user" LOGIN PASSWORD :'app_pw';
+    GRANT CONNECT ON DATABASE :"DBNAME" TO :"app_user";
+    GRANT USAGE ON SCHEMA public TO :"app_user";
+    -- Rechte an Tabellen, die die Migration später anlegt
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO :"app_user";
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO :"app_user";
+    SQL

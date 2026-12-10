@@ -1,0 +1,20 @@
+# Absichtlich ohne Sicherheitskontext (Kapitel 23.6, „Deployment da, Pods nicht“).
+# Im Namespace todo mit erzwungenem Standard „eingeschränkt“ entstehen keine Pods.
+# Danach wieder löschen: kubectl delete -f uebungen/kap23/unsicher-deploy.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unsicher
+  namespace: todo
+  labels: { app: unsicher }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: unsicher }
+  template:
+    metadata:
+      labels: { app: unsicher }
+    spec:
+      containers:
+        - name: unsicher
+          image: nginx:1.30-alpine
