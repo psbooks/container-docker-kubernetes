@@ -1,4 +1,4 @@
-# Stand Kapitel 17 – API mit zwei Replikas (verbleibende Provisorien: keine Probes, keine Ressourcen)
+# Stand Kapitel 18 – API mit zwei Replikas (verbleibende Provisorien: keine Probes, keine Ressourcen)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
