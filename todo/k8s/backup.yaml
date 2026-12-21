@@ -32,6 +32,14 @@ spec:
           labels: { app.kubernetes.io/name: todo-backup, app.kubernetes.io/component: backup, app.kubernetes.io/part-of: todo }
         spec:
           restartPolicy: Never
+          serviceAccountName: todo-db
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+            seccompProfile: { type: RuntimeDefault }
           # Wartet auf die Datenbank, auch auf die Namensauflösung (Kapitel 18.8): Nach dem Aufwachen
           # des Rechners holt der CronJob einen verpassten Lauf sofort nach, oft bevor DNS bereit ist.
           initContainers:
@@ -43,6 +51,10 @@ spec:
                   valueFrom: { configMapKeyRef: { name: todo-config, key: DB_HOST } }
                 - name: DB_USER
                   valueFrom: { secretKeyRef: { name: todo-db, key: DB_USER } }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
           containers:
             - name: pg-dump
               image: postgres:18
@@ -66,6 +78,10 @@ spec:
                   # nur die sieben neuesten Sicherungen behalten
                   ls -1t /backup/todo-*.sql | tail -n +8 | xargs -r rm -f
                   ls -l /backup
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
               volumeMounts:
                 - { name: backup, mountPath: /backup }
           volumes:

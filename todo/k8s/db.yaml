@@ -1,4 +1,4 @@
-# Stand Kapitel 20 – PostgreSQL als StatefulSet mit eigenem Speicher (18.4, 18.5) und Probes (20.7)
+# Stand Kapitel 23 – PostgreSQL als StatefulSet (18), Probes (20), Ressourcen (21), Sicherheitskontext und getrennte Benutzer (23)
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -14,6 +14,14 @@ spec:
     metadata:
       labels: { app.kubernetes.io/name: todo-db, app.kubernetes.io/component: datenbank, app.kubernetes.io/part-of: todo }
     spec:
+      serviceAccountName: todo-db
+      automountServiceAccountToken: false
+      securityContext:                  # Kapitel 23.3/23.6: Standard „eingeschränkt“
+        runAsNonRoot: true
+        runAsUser: 999                  # Benutzer postgres im Image
+        runAsGroup: 999
+        fsGroup: 999                    # Volumes der Gruppe 999, wo der Speicher es unterstützt (18.3)
+        seccompProfile: { type: RuntimeDefault }
       terminationGracePeriodSeconds: 60  # Zeit für geordnetes Herunterfahren von PostgreSQL
       containers:
         - name: postgres
@@ -31,6 +39,10 @@ spec:
           livenessProbe:
             tcpSocket: { port: postgres }
             periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
           resources:                    # gemessen: ca. 40–50 MiB; Puffer für Verbindungen und Abfragen
             requests: { cpu: 100m, memory: 256Mi }
             limits:   { cpu: "1", memory: 256Mi }
@@ -41,8 +53,20 @@ spec:
               valueFrom: { secretKeyRef: { name: todo-db, key: DB_USER } }
             - name: POSTGRES_PASSWORD
               valueFrom: { secretKeyRef: { name: todo-db, key: DB_PASSWORD } }
+            - name: DB_APP_USER
+              valueFrom: { secretKeyRef: { name: todo-db, key: DB_APP_USER } }
+            - name: DB_APP_PASSWORD
+              valueFrom: { secretKeyRef: { name: todo-db, key: DB_APP_PASSWORD } }
           volumeMounts:
             - { name: daten, mountPath: /var/lib/postgresql }   # Pfad ab PostgreSQL 18 (7.5)
+            - { name: socket, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d, readOnly: true }
+      volumes:
+        - { name: socket, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+        - name: init                  # legt beim ersten Start den Anwendungsbenutzer an (23.4)
+          configMap: { name: todo-db-init, defaultMode: 0555 }
   volumeClaimTemplates:
     - metadata:
         name: daten

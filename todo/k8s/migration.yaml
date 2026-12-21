@@ -15,6 +15,12 @@ spec:
       labels: { app.kubernetes.io/name: todo-migration, app.kubernetes.io/component: migration, app.kubernetes.io/part-of: todo }
     spec:
       restartPolicy: Never
+      serviceAccountName: todo-db
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999          # Init-Container (postgres-Image); der Migrations-Container nutzt seinen eigenen Benutzer
+        seccompProfile: { type: RuntimeDefault }
       initContainers:
         - name: warte-auf-db         # Kapitel 14.6: läuft vor der Migration bis zum Erfolg
           image: postgres:18
@@ -24,9 +30,18 @@ spec:
               valueFrom: { configMapKeyRef: { name: todo-config, key: DB_HOST } }
             - name: DB_USER
               valueFrom: { secretKeyRef: { name: todo-db, key: DB_USER } }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
       containers:
         - name: migration
           image: todo-migration:1.0.0-dev
+          securityContext:
+            runAsUser: 1654
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
           env:
             - name: DB_HOST
               valueFrom: { configMapKeyRef: { name: todo-config, key: DB_HOST } }
@@ -39,3 +54,10 @@ spec:
             # Abhängige Umgebungsvariablen (17.4): Passwort nur einmal abgelegt
             - name: ConnectionStrings__Todo
               value: "Host=$(DB_HOST);Database=$(DB_NAME);Username=$(DB_USER);Password=$(DB_PASSWORD)"
+            # Das Bundle ist eine Einzeldatei und packt sich beim Start aus – bei schreibgeschütztem
+            # Dateisystem braucht es ein beschreibbares Verzeichnis (Kapitel 23.3, getestet: sonst Exit 159)
+            - { name: DOTNET_BUNDLE_EXTRACT_BASE_DIR, value: /tmp }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }

@@ -1,0 +1,36 @@
+# Stand Kapitel 23.6 – NetworkPolicies: eingehend alles verboten, dann gezielt erlaubt
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: standard-verbieten, namespace: todo, labels: { app.kubernetes.io/name: todo-netzwerk, app.kubernetes.io/component: netzwerk, app.kubernetes.io/part-of: todo } }
+spec:
+  podSelector: {}                 # gilt für alle Pods im Namespace
+  policyTypes: [Ingress]
+---
+# Gateway-Proxy (Namespace envoy-gateway-system) → Frontend und API
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: gateway-erlauben, namespace: todo, labels: { app.kubernetes.io/name: todo-netzwerk, app.kubernetes.io/component: netzwerk, app.kubernetes.io/part-of: todo } }
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app.kubernetes.io/name, operator: In, values: [todo-frontend, todo-api] }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: envoy-gateway-system }
+      ports: [ { port: 8080 } ]
+---
+# API, Migration und Backup → Datenbank
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: datenbank-erlauben, namespace: todo, labels: { app.kubernetes.io/name: todo-netzwerk, app.kubernetes.io/component: netzwerk, app.kubernetes.io/part-of: todo } }
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: todo-db } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: app.kubernetes.io/name, operator: In, values: [todo-api, todo-migration, todo-backup] }
+      ports: [ { port: 5432 } ]

@@ -13,6 +13,11 @@ spec:
     metadata:
       labels: { app.kubernetes.io/name: todo-frontend, app.kubernetes.io/component: frontend, app.kubernetes.io/part-of: todo }
     spec:
+      serviceAccountName: todo-frontend
+      automountServiceAccountToken: false
+      securityContext:                  # Kapitel 23.3/23.6: Standard „eingeschränkt“
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: frontend
           image: todo-frontend:1.0.0-dev
@@ -27,9 +32,17 @@ spec:
           lifecycle:
             preStop:
               sleep: { seconds: 5 }     # keine neuen Anfragen mehr; Nginx endet danach per SIGQUIT geordnet (20.6)
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }   # Nginx schreibt PID und Zwischenspeicher nach /tmp
           resources:                    # gemessen: ca. 7 MiB, kaum CPU
             requests: { cpu: 10m, memory: 32Mi }
             limits:   { cpu: 200m, memory: 32Mi }
+      volumes:
+        - { name: tmp, emptyDir: {} }
 ---
 apiVersion: v1
 kind: Service
