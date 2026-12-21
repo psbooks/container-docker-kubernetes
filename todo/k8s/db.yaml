@@ -1,5 +1,5 @@
-# Stand Kapitel 16 – PROVISORIUM: Datenbank als Deployment ohne dauerhaften Speicher,
-# Passwort im Klartext. Abgelöst in Kapitel 17 (Secret) und 18 (StatefulSet mit PVC).
+# Stand Kapitel 17 – PROVISORIUM: Datenbank als Deployment ohne dauerhaften Speicher
+# (abgelöst in Kapitel 18 durch ein StatefulSet mit PVC). Zugangsdaten aus ConfigMap und Secret (17.5).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -20,9 +20,12 @@ spec:
           ports:
             - { name: postgres, containerPort: 5432 }
           env:
-            - { name: POSTGRES_DB, value: todo }
-            - { name: POSTGRES_USER, value: todo }
-            - { name: POSTGRES_PASSWORD, value: provisorium-klartext }   # PROVISORIUM → Kapitel 17
+            - name: POSTGRES_DB
+              valueFrom: { configMapKeyRef: { name: todo-config, key: DB_NAME } }
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: todo-db, key: DB_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: todo-db, key: DB_PASSWORD } }
 ---
 apiVersion: v1
 kind: Service

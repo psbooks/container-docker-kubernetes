@@ -1,4 +1,4 @@
-# Stand Kapitel 16 – API mit zwei Replikas (Provisorien: Klartext-Konfiguration, keine Probes, keine Ressourcen)
+# Stand Kapitel 17 – API mit zwei Replikas (verbleibende Provisorien: keine Probes, keine Ressourcen)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,9 +18,16 @@ spec:
           image: todo-api:1.0.0-dev
           ports:
             - { name: http, containerPort: 8080 }
+          envFrom:
+            - configMapRef: { name: todo-config }   # ASPNETCORE_ENVIRONMENT, Log-Stufe, DB_HOST, DB_NAME
           env:
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: todo-db, key: DB_USER } }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: todo-db, key: DB_PASSWORD } }
+            # Abhängige Umgebungsvariablen (17.4) – nur Variablen, die weiter oben definiert sind
             - name: ConnectionStrings__Todo
-              value: "Host=db;Database=todo;Username=todo;Password=provisorium-klartext;Maximum Pool Size=20"
+              value: "Host=$(DB_HOST);Database=$(DB_NAME);Username=$(DB_USER);Password=$(DB_PASSWORD);Maximum Pool Size=20"
 ---
 apiVersion: v1
 kind: Service

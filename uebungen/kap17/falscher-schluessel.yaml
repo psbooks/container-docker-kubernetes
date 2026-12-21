@@ -1,0 +1,15 @@
+# Kapitel 17.5: Verweis auf einen Schlüssel, den das Secret demo-db nicht hat (DB_PASSWORT statt DB_PASSWORD)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: falscher-schluessel
+  namespace: uebung
+  labels: { app.kubernetes.io/name: falscher-schluessel, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+spec:
+  containers:
+    - name: test
+      image: alpine:3.24
+      command: ["sh", "-c", "echo \"$DB_PASSWORD\"; sleep 3600"]
+      env:
+        - name: DB_PASSWORD
+          valueFrom: { secretKeyRef: { name: demo-db, key: DB_PASSWORT } }
