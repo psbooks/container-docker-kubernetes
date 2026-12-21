@@ -1,0 +1,24 @@
+# CronJob für Projekt A (Kapitel 15.7): alle zwei Minuten
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: laufzeitinfo-regelmaessig
+  namespace: uebung
+  labels: { app.kubernetes.io/name: laufzeitinfo-cron, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+spec:
+  schedule: "*/2 * * * *"
+  timeZone: "Europe/Berlin"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels: { app.kubernetes.io/name: laufzeitinfo-cron, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: laufzeitinfo
+              image: laufzeitinfo:1.0.0

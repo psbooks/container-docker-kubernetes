@@ -1,0 +1,19 @@
+# Lösung Übung 15.5 (Anhang F): derselbe Job mit --fehler
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: laufzeitinfo-fehler
+  namespace: uebung
+  labels: { app.kubernetes.io/name: laufzeitinfo-job, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+spec:
+  backoffLimit: 3                  # höchstens drei Wiederholungen bei Fehlern
+  ttlSecondsAfterFinished: 3600    # abgeschlossenen Job nach einer Stunde aufräumen
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: laufzeitinfo-job, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: laufzeitinfo
+          image: laufzeitinfo:1.0.0
+          args: ["--fehler"]
