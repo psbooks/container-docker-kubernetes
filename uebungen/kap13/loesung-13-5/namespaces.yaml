@@ -1,0 +1,14 @@
+# Lösung zu Übung 13.5: zwei Namespaces in einer Datei, mit empfohlenen Labels
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: todo
+  labels:
+    app.kubernetes.io/part-of: todo
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uebung
+  labels:
+    app.kubernetes.io/part-of: lernen
