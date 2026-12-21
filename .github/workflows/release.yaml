@@ -1,0 +1,144 @@
+# Release der To-do-Anwendung (Kapitel 25.4, 25.6)
+# Auslöser: ein Versions-Tag wie v1.2.0 im Repository.
+# Ergebnis: Images mit Versionsnummer, geprüft und gescannt, und eine Liste der Digests
+# für das Overlay. Die Pipeline hat KEINEN Zugang zu einem Cluster – ausgerollt wird lokal
+# mit dem Standardablauf (todo/k8s/ausrollen.sh, Kapitel 24.3, 25.5).
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { name: todo-api,       context: todo/backend,  target: api }
+          - { name: todo-migration, context: todo/backend,  target: migration }
+          - { name: todo-frontend,  context: todo/frontend, target: laufzeit }
+    outputs:
+      todo-api: ${{ steps.digest.outputs.todo-api }}
+      todo-migration: ${{ steps.digest.outputs.todo-migration }}
+      todo-frontend: ${{ steps.digest.outputs.todo-frontend }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
+          # nur die vollständige Version, z. B. 1.2.0 – kein latest (Kapitel 5.4)
+          tags: type=semver,pattern={{version}}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          target: ${{ matrix.target }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: VERSION=${{ steps.meta.outputs.version }}
+          provenance: mode=max
+          sbom: true
+      - id: digest
+        run: echo "${{ matrix.name }}=${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+
+  scan:
+    # Freigabebedingung: keine kritischen Befunde (Kapitel 23.2, 25.4)
+    needs: images
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      matrix:
+        name: [todo-api, todo-migration, todo-frontend]
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        with:
+          image: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}@${{ needs.images.outputs[matrix.name] }}
+          severity-cutoff: critical
+          fail-build: true
+          output-format: table
+
+  kind-test:
+    # Optionaler Integrationstest: frischer kind-Cluster im Runner, Overlay lernen mit den neuen Images
+    needs: [images, scan]
+    if: vars.KIND_TEST == 'ja'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: lernen
+          config: kind/lernen.yaml
+      - name: Overlay auf die neuen Images umstellen und ausrollen
+        env:
+          KONTO: ${{ github.repository_owner }}
+          API: ${{ needs.images.outputs.todo-api }}
+          MIG: ${{ needs.images.outputs.todo-migration }}
+          FE: ${{ needs.images.outputs.todo-frontend }}
+        run: |
+          cd todo/k8s/overlays/lernen
+          cp geheim.env.example geheim.env
+          kustomize edit set image \
+            "todo-api=ghcr.io/${KONTO}/todo-api@${API}" \
+            "todo-migration=ghcr.io/${KONTO}/todo-migration@${MIG}" \
+            "todo-frontend=ghcr.io/${KONTO}/todo-frontend@${FE}"
+          cd ../..
+          # Ohne Gateway: nur die Anwendung selbst (Route wird angelegt, aber nicht genutzt)
+          kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.1/standard-install.yaml
+          bash ausrollen.sh lernen
+      - name: Rauchtest über Port-Forwarding
+        run: |
+          kubectl -n todo port-forward svc/api 18080:8080 &
+          sleep 3
+          curl -sf http://127.0.0.1:18080/api/info
+          curl -sf -X POST -H 'Content-Type: application/json' -d '{"titel":"Release-Test"}' http://127.0.0.1:18080/api/aufgaben
+          curl -sf http://127.0.0.1:18080/api/aufgaben | grep -q Release-Test
+
+  digests:
+    needs: [images, scan]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Digests für das Overlay ausgeben
+        env:
+          KONTO: ${{ github.repository_owner }}
+          API: ${{ needs.images.outputs.todo-api }}
+          MIG: ${{ needs.images.outputs.todo-migration }}
+          FE: ${{ needs.images.outputs.todo-frontend }}
+        run: |
+          {
+            echo "## Release ${GITHUB_REF_NAME}"
+            echo
+            echo "Für das Overlay (Kapitel 25.5):"
+            echo '```'
+            echo "kustomize edit set image \\"
+            echo "  todo-api=ghcr.io/${KONTO}/todo-api@${API} \\"
+            echo "  todo-migration=ghcr.io/${KONTO}/todo-migration@${MIG} \\"
+            echo "  todo-frontend=ghcr.io/${KONTO}/todo-frontend@${FE}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
