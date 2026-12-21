@@ -1,8 +1,14 @@
-# To-do-Anwendung – Laufzeitbetrieb
-# Start:    docker compose up -d --build
+# To-do-Anwendung – Laufzeitbetrieb (Kapitel 10, 11)
+# Start:    docker compose -f compose.yaml up -d --build
+#           (ohne -f lädt Compose zusätzlich compose.override.yaml = Entwicklungsmodus, Kapitel 11.2; siehe README.md)
 # Stopp:    docker compose down          (Daten bleiben)
 # ACHTUNG:  docker compose down -v       (löscht auch die Datenbank)
 name: todo
+
+# Gemeinsame Schutzeinstellungen (Kapitel 11.6): keine Rechteausweitung, keine Linux-Capabilities
+x-gehaertet: &gehaertet
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
 
 services:
   db:
@@ -12,7 +18,7 @@ services:
       POSTGRES_USER: todo
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt – .env aus .env.example anlegen}
     volumes:
-      - daten:/var/lib/postgresql
+      - daten:/var/lib/postgresql          # ab PostgreSQL 18 dieser Pfad (Kapitel 7.5)
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "todo", "-d", "todo"]
       interval: 5s
@@ -20,6 +26,10 @@ services:
       retries: 10
       start_period: 10s
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]   # PostgreSQL braucht beim Start einige Capabilities (Dateirechte setzen)
+    deploy:
+      resources:
+        limits: { memory: 512M, cpus: "1.0" }
 
   migration:
     build: { context: ./backend, target: migration, args: { VERSION: "${TODO_VERSION:-1.0.0-dev}" } }
@@ -29,6 +39,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
     restart: "no"
+    <<: *gehaertet
 
   api:
     build: { context: ./backend, target: api, args: { VERSION: "${TODO_VERSION:-1.0.0-dev}" } }
@@ -38,15 +49,39 @@ services:
     depends_on:
       migration: { condition: service_completed_successfully }
     restart: unless-stopped
+    <<: *gehaertet
+    deploy:
+      resources:
+        limits: { memory: 256M, cpus: "1.0" }
 
   frontend:
     build: { context: ./frontend, target: laufzeit, args: { VERSION: "${TODO_VERSION:-1.0.0-dev}" } }
     image: todo-frontend:${TODO_VERSION:-1.0.0-dev}
     ports:
-      - "127.0.0.1:${TODO_PORT:-8080}:8080"
+      - "127.0.0.1:${TODO_PORT:-8080}:8080"    # einziger veröffentlichter Port, nur lokal
     depends_on:
       api: { condition: service_started }
     restart: unless-stopped
+    <<: *gehaertet
+    read_only: true                            # schreibgeschütztes Dateisystem …
+    tmpfs: [/tmp]                              # … bis auf /tmp (PID-Datei und Zwischenspeicher von Nginx)
+    deploy:
+      resources:
+        limits: { memory: 64M, cpus: "0.5" }
+
+  # Sicherung auf Abruf (Kapitel 7.6, 11.2) – läuft nur mit Profil:
+  #   docker compose --profile backup run --rm backup
+  backup:
+    image: postgres:18
+    profiles: [backup]
+    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"   # Datei gehört dem eigenen Benutzer statt root
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["sh", "-c", "pg_dump -h db -U todo -d todo -f /backups/todo-$$(date +%Y%m%d-%H%M%S).sql && ls -l /backups"]
+    depends_on:
+      db: { condition: service_healthy }
 
 volumes:
   daten:
