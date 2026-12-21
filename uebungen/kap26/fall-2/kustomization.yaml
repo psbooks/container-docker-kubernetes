@@ -1,0 +1,9 @@
+# Fall 2 – Tippfehler im Datenbanknamen (Lösung: Anhang F, Kapitel 26.7)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../todo/k8s/overlays/lernen
+configMapGenerator:
+  - name: todo-config
+    behavior: merge
+    literals: [DB_NAME=tood]

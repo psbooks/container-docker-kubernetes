@@ -1,0 +1,10 @@
+# Fall 5 – falsches Passwort des Migrationsbenutzers (Lösung: Anhang F, Kapitel 26.7)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../todo/k8s/overlays/lernen
+secretGenerator:
+  - name: todo-db
+    namespace: todo
+    behavior: merge
+    literals: [DB_PASSWORD=falsches-passwort]
