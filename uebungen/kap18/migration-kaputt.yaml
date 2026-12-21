@@ -1,0 +1,40 @@
+# Kapitel 18.6, „Wenn die Migration scheitert“: Kopie von migration.yaml mit falschem Passwort.
+# Die Migration scheitert mit 28P01, nach vier Versuchen gibt der Job auf.
+# Danach löschen: kubectl delete -f uebungen/kap18/migration-kaputt.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migration-kaputt
+  namespace: todo
+  labels: { app.kubernetes.io/name: todo-migration-kaputt, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 86400      # abgeschlossenen Job nach einem Tag aufräumen
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: todo-migration-kaputt, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: warte-auf-db         # Kapitel 14.6: läuft vor der Migration bis zum Erfolg
+          image: postgres:18
+          command: ["sh", "-c", "until pg_isready -h \"$DB_HOST\" -U \"$DB_USER\"; do echo 'warte auf Datenbank'; sleep 2; done"]
+          env:
+            - name: DB_HOST
+              valueFrom: { configMapKeyRef: { name: todo-config, key: DB_HOST } }
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: todo-db, key: DB_USER } }
+      containers:
+        - name: migration
+          image: todo-migration:1.0.0-dev
+          env:
+            - name: DB_HOST
+              valueFrom: { configMapKeyRef: { name: todo-config, key: DB_HOST } }
+            - name: DB_NAME
+              valueFrom: { configMapKeyRef: { name: todo-config, key: DB_NAME } }
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: todo-db, key: DB_USER } }
+            - name: DB_PASSWORD
+              value: falsches-passwort       # absichtlich falsch statt aus dem Secret
+            - name: ConnectionStrings__Todo
+              value: "Host=$(DB_HOST);Database=$(DB_NAME);Username=$(DB_USER);Password=$(DB_PASSWORD)"

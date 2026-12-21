@@ -1,0 +1,73 @@
+# Stand Kapitel 18.8 – tägliches Backup mit pg_dump auf einen eigenen PVC.
+# Ehrlich: Der PVC liegt im selben Cluster und auf demselben Rechner – Kopie nach außen mit kubectl cp.
+# Sofort auslösen: kubectl -n todo create job backup-jetzt --from=cronjob/backup
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backup
+  namespace: todo
+  labels: { app.kubernetes.io/name: todo-backup, app.kubernetes.io/component: backup, app.kubernetes.io/part-of: todo }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  namespace: todo
+  labels: { app.kubernetes.io/name: todo-backup, app.kubernetes.io/component: backup, app.kubernetes.io/part-of: todo }
+spec:
+  schedule: "0 2 * * *"              # täglich um 02:00
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900         # spätestens nach 15 Minuten aufgeben, statt endlos zu warten
+      template:
+        metadata:
+          labels: { app.kubernetes.io/name: todo-backup, app.kubernetes.io/component: backup, app.kubernetes.io/part-of: todo }
+        spec:
+          restartPolicy: Never
+          # Wartet auf die Datenbank, auch auf die Namensauflösung (Kapitel 18.8): Nach dem Aufwachen
+          # des Rechners holt der CronJob einen verpassten Lauf sofort nach, oft bevor DNS bereit ist.
+          initContainers:
+            - name: warte-auf-db
+              image: postgres:18
+              command: ["sh", "-c", "until pg_isready -h \"$DB_HOST\" -U \"$DB_USER\"; do echo 'warte auf Datenbank'; sleep 2; done"]
+              env:
+                - name: DB_HOST
+                  valueFrom: { configMapKeyRef: { name: todo-config, key: DB_HOST } }
+                - name: DB_USER
+                  valueFrom: { secretKeyRef: { name: todo-db, key: DB_USER } }
+          containers:
+            - name: pg-dump
+              image: postgres:18
+              env:
+                - name: DB_HOST
+                  valueFrom: { configMapKeyRef: { name: todo-config, key: DB_HOST } }
+                - name: DB_NAME
+                  valueFrom: { configMapKeyRef: { name: todo-config, key: DB_NAME } }
+                - name: DB_USER
+                  valueFrom: { secretKeyRef: { name: todo-db, key: DB_USER } }
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: todo-db, key: DB_PASSWORD } }
+              command:
+                - sh
+                - -c
+                - |
+                  set -e
+                  DATEI=/backup/todo-$(date +%Y%m%d-%H%M%S).sql
+                  pg_dump -h "$DB_HOST" -U "$DB_USER" -d "$DB_NAME" -f "$DATEI"
+                  echo "Gesichert: $DATEI"
+                  # nur die sieben neuesten Sicherungen behalten
+                  ls -1t /backup/todo-*.sql | tail -n +8 | xargs -r rm -f
+                  ls -l /backup
+              volumeMounts:
+                - { name: backup, mountPath: /backup }
+          volumes:
+            - name: backup
+              persistentVolumeClaim: { claimName: backup }

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: notizen
+  namespace: uebung
+  labels: { app.kubernetes.io/name: speicher-demo, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 100Mi } }

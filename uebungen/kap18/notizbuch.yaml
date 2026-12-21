@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: notizbuch-headless
+  namespace: uebung
+  labels: { app.kubernetes.io/name: notizbuch, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+spec:
+  clusterIP: None
+  selector: { app.kubernetes.io/name: notizbuch }
+  ports: [ { port: 80 } ]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: notizbuch
+  namespace: uebung
+  labels: { app.kubernetes.io/name: notizbuch, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+spec:
+  serviceName: notizbuch-headless
+  replicas: 2
+  selector:
+    matchLabels: { app.kubernetes.io/name: notizbuch }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: notizbuch, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+    spec:
+      containers:
+        - name: notizbuch
+          image: alpine:3.24
+          command: ["sh", "-c", "echo \"$(date +%T) gestartet als $(hostname)\" >> /daten/log.txt; sleep 3600"]
+          volumeMounts:
+            - { name: daten, mountPath: /daten }
+  volumeClaimTemplates:
+    - metadata:
+        name: daten
+        labels: { app.kubernetes.io/name: notizbuch, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 100Mi } }

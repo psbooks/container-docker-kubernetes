@@ -1,0 +1,41 @@
+# Lösung Übung 18.4 (Anhang F): Migration für 1.1.0 als neuer, versionierter Job.
+# Neuer Anwendungsstand = neuer Job-Name (die Vorlage eines Jobs ist unveränderlich).
+# Danach: kubectl -n todo wait --for=condition=complete job/migration-1-1-0 --timeout=300s
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migration-1-1-0
+  namespace: todo
+  labels: { app.kubernetes.io/name: todo-migration, app.kubernetes.io/component: migration, app.kubernetes.io/part-of: todo, app.kubernetes.io/version: 1.1.0 }
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 86400      # abgeschlossenen Job nach einem Tag aufräumen
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: todo-migration, app.kubernetes.io/component: migration, app.kubernetes.io/part-of: todo }
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: warte-auf-db         # Kapitel 14.6: läuft vor der Migration bis zum Erfolg
+          image: postgres:18
+          command: ["sh", "-c", "until pg_isready -h \"$DB_HOST\" -U \"$DB_USER\"; do echo 'warte auf Datenbank'; sleep 2; done"]
+          env:
+            - name: DB_HOST
+              valueFrom: { configMapKeyRef: { name: todo-config, key: DB_HOST } }
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: todo-db, key: DB_USER } }
+      containers:
+        - name: migration
+          image: todo-migration:1.1.0
+          env:
+            - name: DB_HOST
+              valueFrom: { configMapKeyRef: { name: todo-config, key: DB_HOST } }
+            - name: DB_NAME
+              valueFrom: { configMapKeyRef: { name: todo-config, key: DB_NAME } }
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: todo-db, key: DB_USER } }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: todo-db, key: DB_PASSWORD } }
+            # Abhängige Umgebungsvariablen (17.4): Passwort nur einmal abgelegt
+            - name: ConnectionStrings__Todo
+              value: "Host=$(DB_HOST);Database=$(DB_NAME);Username=$(DB_USER);Password=$(DB_PASSWORD)"
