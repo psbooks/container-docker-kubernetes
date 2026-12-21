@@ -1,0 +1,19 @@
+# Variante des ersten Pods im Modus --dauerhaft (Kapitel 14.3, 14.4) – im Lerncluster mit lokal geladenem Image laufzeitinfo:1.0.0,
+# sonst ghcr.io/psbooks/laufzeitinfo:1.0.0
+apiVersion: v1
+kind: Pod
+metadata:
+  name: laufzeitinfo-dauerhaft
+  namespace: uebung
+  labels:
+    app.kubernetes.io/name: laufzeitinfo-dauerhaft
+    app.kubernetes.io/component: demo
+    app.kubernetes.io/part-of: lernen
+spec:
+  containers:
+    - name: laufzeitinfo
+      image: laufzeitinfo:1.0.0
+      env:
+        - name: BEGRUESSUNG
+          value: "Hallo aus dem Pod"
+      args: ["--dauerhaft"]
