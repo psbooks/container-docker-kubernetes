@@ -7,3 +7,4 @@ metadata:
     app.kubernetes.io/name: todo
     app.kubernetes.io/component: namespace
     app.kubernetes.io/part-of: todo
+    gateway-zugang: erlaubt          # Kapitel 19.7: Routen aus diesem Namespace darf das Gateway annehmen

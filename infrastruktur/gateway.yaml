@@ -1,0 +1,49 @@
+# Stand Kapitel 19 – Infrastruktur (Rolle: Plattformbetrieb)
+# Voraussetzung: Envoy Gateway per Helm installiert (siehe envoy-gateway-installieren.sh)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: infrastruktur
+  labels: { app.kubernetes.io/name: infrastruktur, app.kubernetes.io/component: plattform, app.kubernetes.io/part-of: infrastruktur }
+---
+# Rolle Infrastrukturanbieter: Welcher Controller ist zuständig?
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: eg
+  labels: { app.kubernetes.io/name: gateway-eg, app.kubernetes.io/component: gateway, app.kubernetes.io/part-of: infrastruktur }
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+---
+# Rolle Plattformbetrieb: Einstiegspunkt – Routen nur aus Namespaces mit Label gateway-zugang=erlaubt
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: haupt
+  namespace: infrastruktur
+  labels: { app.kubernetes.io/name: gateway-haupt, app.kubernetes.io/component: gateway, app.kubernetes.io/part-of: infrastruktur }
+spec:
+  gatewayClassName: eg
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels: { gateway-zugang: erlaubt }
+    # Kapitel 19.6: HTTPS mit selbst signiertem Zertifikat (Secret todo-tls aus tls-zertifikat-erzeugen.sh)
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: todo.lernen.test
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: todo-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels: { gateway-zugang: erlaubt }

@@ -1,0 +1,12 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web
+  namespace: uebung
+  labels: { app.kubernetes.io/name: web, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+spec:
+  parentRefs:
+    - { name: haupt, namespace: infrastruktur }
+  hostnames: [ web.lernen.test ]
+  rules:
+    - backendRefs: [ { name: web, port: 80 } ]
