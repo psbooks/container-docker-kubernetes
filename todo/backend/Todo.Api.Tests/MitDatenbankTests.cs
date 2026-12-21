@@ -71,6 +71,34 @@ public class MitDatenbankTests(Testdatenbank testdb) : IClassFixture<Testdatenba
     }
 
     [Fact]
+    public async Task Faelligkeitsdatum_wird_gespeichert()   // seit 1.1.0
+    {
+        var client = Client();
+        var ct = TestContext.Current.CancellationToken;
+        var mit = await (await client.PostAsJsonAsync("/api/aufgaben", new { titel = "mit Datum", faelligAm = "2026-12-24" }, ct)).Content.ReadFromJsonAsync<Aufgabe>(ct);
+        Assert.Equal(new DateOnly(2026, 12, 24), mit!.FaelligAm);
+        var ohne = await (await client.PostAsJsonAsync("/api/aufgaben", new { titel = "ohne Datum" }, ct)).Content.ReadFromJsonAsync<Aufgabe>(ct);
+        Assert.Null(ohne!.FaelligAm);
+    }
+
+    [Fact]
+    public async Task Prioritaet_Standardwert_und_wichtige_Aufgaben()   // seit 1.2.0
+    {
+        var client = Client();
+        var ct = TestContext.Current.CancellationToken;
+        var normal = await (await client.PostAsJsonAsync("/api/aufgaben", new { titel = "ohne Angabe" }, ct)).Content.ReadFromJsonAsync<Aufgabe>(ct);
+        Assert.Equal(Prioritaeten.Normal, normal!.Prioritaet);
+
+        var wichtig = await (await client.PostAsJsonAsync("/api/aufgaben", new { titel = "dringend", prioritaet = 1 }, ct)).Content.ReadFromJsonAsync<Aufgabe>(ct);
+        var liste = await client.GetFromJsonAsync<List<Aufgabe>>("/api/aufgaben/wichtig", ct);
+        Assert.Contains(liste!, a => a.Id == wichtig!.Id);
+        Assert.DoesNotContain(liste!, a => a.Id == normal.Id);
+
+        var geaendert = await client.PutAsJsonAsync($"/api/aufgaben/{normal.Id}/prioritaet", new { prioritaet = 1 }, ct);
+        Assert.Equal(Prioritaeten.Hoch, (await geaendert.Content.ReadFromJsonAsync<Aufgabe>(ct))!.Prioritaet);
+    }
+
+    [Fact]
     public async Task Unbekannte_Aufgabe_abhaken_liefert_404()
     {
         var antwort = await Client().PutAsJsonAsync("/api/aufgaben/999999/erledigt", new { erledigt = true }, TestContext.Current.CancellationToken);

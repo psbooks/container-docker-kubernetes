@@ -1,0 +1,2 @@
+laufzeitinfo {{ .Values.image.tag | default .Chart.AppVersion }} läuft mit {{ .Values.replicaCount }} Pods.
+Ausgabe ansehen:  kubectl -n {{ .Release.Namespace }} logs -l app.kubernetes.io/instance={{ .Release.Name }} --tail=3

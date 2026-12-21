@@ -1,0 +1,43 @@
+# Vorlage für eine Produktionsumgebung (Kapitel 24.3) – wird NUR gerendert und geprüft, nicht angewendet.
+#   kubectl kustomize overlays/produktion-vorlage
+#   Schemaprüfung mit kubeconform (Kapitel 25.4), kein --dry-run=server gegen den Lerncluster (Kapitel 24.3)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - ../../migration
+# In Produktion kommt das Secret NICHT aus einer Datei, sondern aus einer externen Secret-Verwaltung (17.3).
+# Für die Prüfung wird die Vorlage mit Platzhaltern verwendet.
+secretGenerator:
+  - name: todo-db
+    namespace: todo
+    envs: [geheim.env.example]
+    options:
+      labels: { app.kubernetes.io/name: todo-db, app.kubernetes.io/component: konfiguration, app.kubernetes.io/part-of: todo }
+# Images per Digest aus der Release-Pipeline (Kapitel 25.5); Platzhalter-Digests werden dort ersetzt.
+images:
+  - name: todo-api
+    newName: ghcr.io/<konto>/todo-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  - name: todo-frontend
+    newName: ghcr.io/<konto>/todo-frontend
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  - name: todo-migration
+    newName: ghcr.io/<konto>/todo-migration
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+patches:
+  - target: { kind: Deployment, name: frontend }
+    patch: |-
+      - { op: replace, path: /spec/replicas, value: 3 }
+  - target: { kind: HorizontalPodAutoscaler, name: api }
+    patch: |-
+      - { op: replace, path: /spec/minReplicas, value: 3 }
+      - { op: replace, path: /spec/maxReplicas, value: 10 }
+  - target: { kind: HTTPRoute, name: todo }
+    patch: |-
+      - { op: add, path: /spec/hostnames, value: ["todo.beispiel-firma.de"] }
+  # Bis zu 10 API-Pods: Pool je Pod auf 9 begrenzen, damit 10 × 9 = 90 unter max_connections = 100 bleibt (Kapitel 21.4)
+  - target: { kind: Deployment, name: api }
+    patch: |-
+      - { op: test, path: /spec/template/spec/containers/0/env/2/name, value: ConnectionStrings__Todo }
+      - { op: replace, path: /spec/template/spec/containers/0/env/2/value, value: "Host=$(DB_HOST);Database=$(DB_NAME);Username=$(DB_USER);Password=$(DB_PASSWORD);Maximum Pool Size=9" }

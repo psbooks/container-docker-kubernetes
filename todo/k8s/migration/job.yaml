@@ -1,12 +1,12 @@
 # Stand Kapitel 18.6 – Migration als versionierter Job mit Wartelogik.
 # Neuer Anwendungsstand = neuer Job-Name (die Vorlage eines Jobs ist unveränderlich).
-# Danach: kubectl -n todo wait --for=condition=complete job/migration-1-0-0-dev --timeout=300s
+# Danach: kubectl -n todo wait --for=condition=complete job/migration-<version> --timeout=300s
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: migration-1-0-0-dev
+  name: migration          # Versions-Suffix setzt kustomization.yaml (nameSuffix)
   namespace: todo
-  labels: { app.kubernetes.io/name: todo-migration, app.kubernetes.io/component: migration, app.kubernetes.io/part-of: todo, app.kubernetes.io/version: 1.0.0-dev }
+  labels: { app.kubernetes.io/name: todo-migration, app.kubernetes.io/component: migration, app.kubernetes.io/part-of: todo }
 spec:
   backoffLimit: 3
   ttlSecondsAfterFinished: 86400      # abgeschlossenen Job nach einem Tag aufräumen

@@ -1,0 +1,30 @@
+# Overlay für den kind-Cluster „lernen“ (Kapitel 24.3)
+# Ausrollen: bash ausrollen.sh   (Standardablauf: rendern, diff, Migration zuerst, dann alles)
+# Neue Version: kustomize edit set image todo-api=todo-api:<version> …
+#   Achtung (getestet): kustomize edit formatiert die ganze Datei neu und verschiebt Kommentare.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - ../../migration
+# Secret aus nicht versionierter Datei (Vorlage: geheim.env.example, Kapitel 17.5)
+secretGenerator:
+  - name: todo-db
+    namespace: todo
+    envs: [geheim.env]
+    options:
+      labels: { app.kubernetes.io/name: todo-db, app.kubernetes.io/component: konfiguration, app.kubernetes.io/part-of: todo }
+# Eigene Images: im Lerncluster lokal gebaut und mit „kind load“ geladen
+images:
+  - { name: todo-api, newTag: 1.2.0 }
+  - { name: todo-frontend, newTag: 1.1.0 }   # Oberfläche 1.1.0 passt zur API 1.2.0 (Kapitel 26.8)
+  - { name: todo-migration, newTag: 1.2.0 }
+patches:
+  # Ein Frontend-Pod genügt im Lerncluster
+  - target: { kind: Deployment, name: frontend }
+    patch: |-
+      - { op: replace, path: /spec/replicas, value: 1 }
+  # Autoscaler im Lerncluster kleiner halten (Speicher des Rechners)
+  - target: { kind: HorizontalPodAutoscaler, name: api }
+    patch: |-
+      - { op: replace, path: /spec/maxReplicas, value: 4 }

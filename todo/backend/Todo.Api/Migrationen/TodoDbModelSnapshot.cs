@@ -36,6 +36,14 @@ namespace Todo.Api.Migrationen
                     b.Property<DateTimeOffset>("ErstelltAm")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateOnly?>("FaelligAm")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Prioritaet")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(2);
+
                     b.Property<string>("Titel")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -43,7 +51,7 @@ namespace Todo.Api.Migrationen
 
                     b.HasKey("Id");
 
-                    b.ToTable("Aufgaben", (string)null);
+                    b.ToTable("Aufgaben");
                 });
 #pragma warning restore 612, 618
         }

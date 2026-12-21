@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../../todo/k8s/base
+  - ../../../../../todo/k8s/migration
+secretGenerator:
+  - name: todo-db
+    namespace: todo
+    envs: [geheim.env]
+    options:
+      labels: { app.kubernetes.io/name: todo-db, app.kubernetes.io/component: konfiguration, app.kubernetes.io/part-of: todo }
+images:
+  - { name: todo-api, newTag: 1.1.0 }
+  - { name: todo-frontend, newTag: 1.1.0 }
+  - { name: todo-migration, newTag: 1.1.0 }
+configMapGenerator:
+  - name: todo-config
+    behavior: merge
+    literals:
+      - Logging__LogLevel__Default=Debug
+patches:
+  - target: { kind: Deployment, name: frontend }
+    patch: |-
+      - { op: replace, path: /spec/replicas, value: 2 }
+  # Pool-Rechnung wie im Overlay lernen (Kapitel 24.3): 4 API-Pods × 20 Verbindungen < 100
+  - target: { kind: HorizontalPodAutoscaler, name: api }
+    patch: |-
+      - { op: replace, path: /spec/maxReplicas, value: 4 }

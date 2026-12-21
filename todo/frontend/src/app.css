@@ -11,4 +11,7 @@ li.erledigt span { text-decoration: line-through; color: #9aa5b1; }
 .loeschen { background: transparent; color: #9aa5b1; font-size: 1.3rem; padding: 0 .4rem; }
 .loeschen:hover { color: #dc2626; }
 .fehler { color: #b91c1c; }
+form input.datum { flex: 0 0 auto; }
+.faellig { color: #616e7c; font-size: .8rem; }
+.ueberfaellig { color: #b91c1c; font-weight: 600; }
 footer { color: #616e7c; font-size: .875rem; }

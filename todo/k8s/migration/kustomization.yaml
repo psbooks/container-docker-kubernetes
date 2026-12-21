@@ -1,0 +1,8 @@
+# Migrations-Job (Kapitel 18.6, 24.3). Je Anwendungsversion ein eigener Job-Name:
+#   kustomize edit set namesuffix -- -<version>     (z. B. -1-0-0-dev)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: todo
+resources:
+- job.yaml
+nameSuffix: -1-2-0
