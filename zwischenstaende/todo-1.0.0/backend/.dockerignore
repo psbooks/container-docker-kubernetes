@@ -1,0 +1,12 @@
+bin/
+obj/
+**/bin/
+**/obj/
+.git/
+.vs/
+.vscode/
+*.user
+.env
+Dockerfile*
+# Tests gehören nicht ins Image; Änderungen daran sollen den Build-Cache nicht ungültig machen
+Todo.Api.Tests/
