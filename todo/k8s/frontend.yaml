@@ -1,4 +1,4 @@
-# Stand Kapitel 19 – Frontend (Nginx) mit zwei Replikas; Zugriff über das Gateway (Kapitel 19)
+# Stand Kapitel 20 – Frontend (Nginx) mit Probes; Zugriff über das Gateway (Kapitel 19)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,6 +18,15 @@ spec:
           image: todo-frontend:1.0.0-dev
           ports:
             - { name: http, containerPort: 8080 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              sleep: { seconds: 5 }     # keine neuen Anfragen mehr; Nginx endet danach per SIGQUIT geordnet (20.6)
 ---
 apiVersion: v1
 kind: Service
