@@ -31,6 +31,9 @@ spec:
           livenessProbe:
             tcpSocket: { port: postgres }
             periodSeconds: 10
+          resources:                    # gemessen: ca. 40–50 MiB; Puffer für Verbindungen und Abfragen
+            requests: { cpu: 100m, memory: 256Mi }
+            limits:   { cpu: "1", memory: 256Mi }
           env:
             - name: POSTGRES_DB
               valueFrom: { configMapKeyRef: { name: todo-config, key: DB_NAME } }

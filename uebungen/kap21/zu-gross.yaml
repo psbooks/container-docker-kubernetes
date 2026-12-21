@@ -1,0 +1,14 @@
+# Kapitel 21.3 – Experiment 2: ein Request, den kein Node erfüllen kann (Namespace uebung)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: zu-gross
+  namespace: uebung
+  labels: { app.kubernetes.io/name: ressourcen-demo, app.kubernetes.io/component: demo, app.kubernetes.io/part-of: lernen }
+spec:
+  containers:
+    - name: zu-gross
+      image: alpine:3.24
+      command: ["sleep", "3600"]
+      resources:
+        requests: { cpu: "20", memory: 64Mi }

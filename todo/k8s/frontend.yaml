@@ -27,6 +27,9 @@ spec:
           lifecycle:
             preStop:
               sleep: { seconds: 5 }     # keine neuen Anfragen mehr; Nginx endet danach per SIGQUIT geordnet (20.6)
+          resources:                    # gemessen: ca. 7 MiB, kaum CPU
+            requests: { cpu: 10m, memory: 32Mi }
+            limits:   { cpu: 200m, memory: 32Mi }
 ---
 apiVersion: v1
 kind: Service
