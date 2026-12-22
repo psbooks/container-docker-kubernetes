@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Bekannte Fehler
+    url: https://github.com/psbooks/container-docker-kubernetes/blob/main/ERRATA.md
+    about: Vor einer Meldung bitte prüfen, ob der Fehler schon in ERRATA.md steht.

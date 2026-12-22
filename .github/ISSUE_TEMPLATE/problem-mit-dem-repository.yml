@@ -1,0 +1,29 @@
+name: Problem mit dem Repository
+description: Ein Kapitelstand, Skript oder vorgefertigtes Image funktioniert nicht
+labels: ["repository"]
+body:
+  - type: input
+    id: stand
+    attributes:
+      label: Kapitelstand
+      description: Tag, mit dem gearbeitet wurde
+      placeholder: "kap24-ende"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was funktioniert nicht?
+    validations:
+      required: true
+  - type: textarea
+    id: ausgabe
+    attributes:
+      label: Befehl und Ausgabe
+      render: text
+  - type: textarea
+    id: umgebung
+    attributes:
+      label: Umgebung
+      description: Ausgabe von skripte/pruefe-umgebung.sh
+      render: text

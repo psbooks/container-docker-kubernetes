@@ -1,0 +1,31 @@
+name: Fehler im Buch
+description: Einen Fehler im Text, in einem Befehl oder in einer Ausgabe melden
+labels: ["buch"]
+body:
+  - type: input
+    id: stelle
+    attributes:
+      label: Stelle
+      description: Kapitel oder Abschnitt, bei der Druckausgabe gern mit Seite
+      placeholder: "Kapitel 18.6, Seite 312"
+    validations:
+      required: true
+  - type: textarea
+    id: fehler
+    attributes:
+      label: Was ist falsch?
+      description: Was steht im Buch, und was passiert stattdessen?
+    validations:
+      required: true
+  - type: textarea
+    id: ausgabe
+    attributes:
+      label: Befehl und Ausgabe
+      description: Falls ein Befehl betroffen ist, den Befehl und die vollständige Ausgabe einfügen.
+      render: text
+  - type: textarea
+    id: umgebung
+    attributes:
+      label: Umgebung
+      description: Ausgabe von skripte/pruefe-umgebung.sh, mindestens Betriebssystem (Linux oder WSL 2) und Docker-Version
+      render: text
