@@ -6,6 +6,7 @@ Dieses Repository enthält alle Projekte, Dateien, Skripte und Übungen des Buch
 - Versionen: `VERSIONEN.md`
 - Arbeitsumgebung einrichten: Anhang A, Skripte unter `skripte/`
 - Kapitelstände: Tags `kapNN-start` und `kapNN-ende` (Anhang G.2)
+- Übungen: vollständige Sammlung mit Lösungen in `uebungen/README.md`, im Buch steht je Kapitel eine Auswahl
 - Korrekturen: `ERRATA.md`
 
 Schnellprüfung der Arbeitsumgebung:

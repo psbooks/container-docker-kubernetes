@@ -1,7 +1,7 @@
 # Fehler-Parcours Kapitel 22
 
 Jeder Fall verändert die laufende To-do-Anwendung im Namespace `todo` so, dass ein typischer Fehler entsteht.
-Jeder Fall wird mit dem Diagnoseprotokoll bearbeitet (`vorlagen/diagnoseprotokoll.md`). Lösungen: Anhang F.
+Jeder Fall wird mit dem Diagnoseprotokoll bearbeitet (`vorlagen/diagnoseprotokoll.md`). Lösungen: `uebungen/kap22/LOESUNGEN.md`, im Buch die Fälle 3, 4 und 6 (Anhang F).
 
 Fall starten (aus dem Repository-Hauptordner):
 

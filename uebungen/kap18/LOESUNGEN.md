@@ -1,0 +1,17 @@
+# Lösungen zu Kapitel 18: Persistente Daten in Kubernetes
+
+Aufgaben: [`AUFGABEN.md`](AUFGABEN.md).
+
+**Übung 18.1** – Der PVC wird angelegt und bleibt `Pending`, weil die StorageClass `standard` mit `WaitForFirstConsumer` arbeitet. Erst wenn ein Pod den PVC nutzt und der Scheduler einen Node gewählt hat, erzeugt der Bereitsteller ein Verzeichnis auf diesem Node und ein PV dazu. PV und PVC werden aneinander gebunden, der PVC steht auf `Bound`, und das kubelet bindet das Volume in den Container ein.
+
+**Übung 18.2** – Mit `uebungen/kap18/notizen-pvc.yaml` und `schreiber.yaml`: anlegen, Logs lesen, Pod löschen, neu anlegen, Logs erneut lesen. Der zweite Pod zeigt zwei Zeilen, die des ersten und seine eigene. Das PV ist dasselbe, `kubectl get pvc` zeigt denselben Namen unter `VOLUME`.
+
+**Übung 18.3** – Altes Deployment `db` löschen, `todo/k8s/db.yaml` mit StatefulSet und beiden Services anwenden, Migration erneut ausführen. Danach Aufgaben anlegen, `kubectl -n todo delete pod db-0` und nach dem Neustart die Liste abrufen. Die Aufgaben sind da, weil der neue `db-0` denselben PVC `daten-db-0` bekommt.
+
+**Übung 18.4** – Im Migrations-Job Image und Namen ändern, etwa `todo-migration:1.1.0` und `migration-1-1-0`. Anwenden, mit `kubectl -n todo wait --for=condition=complete job/migration-1-1-0 --timeout=300s` warten und erst danach das Image der API auf 1.1.0 setzen und anwenden. Die Logs der Migration zeigen `Applying migration '20261117090000_Faelligkeit'`. Danach meldet `/api/info` die Version 1.1.0, und vorhandene Aufgaben haben das neue Feld `faelligAm` mit dem Wert `null`. Wer die API vor dem Ende der Migration ausrollt, riskiert Fehler bei Anfragen, die das neue Feld brauchen. Der Job liegt unter `uebungen/kap18/loesung-18-4/`. Im Lerncluster müssen die Images der Version 1.1.0 vorher mit `kind load docker-image` geladen sein, wenn sie lokal gebaut wurden.
+
+**Übung 18.5** – Das PV liegt als Verzeichnis auf einem bestimmten Node und trägt eine Node-Affinität. Ist dieser Node gesperrt, gibt es keinen Node, auf dem der neue Pod mit seinem Speicher laufen kann, und er bleibt `Pending`. Fällt der Node wirklich aus, bleibt zuerst schon der alte Pod auf `Terminating` stehen, und ein neuer entsteht erst, wenn der alte sicher entfernt ist. In einem Cluster mit Netzwerkspeicher würde das Volume vom alten Node gelöst und am neuen eingehängt, und der Pod könnte auf einem anderen Node starten, bei einem echten Ausfall ebenfalls erst nach dem Entfernen des alten Pods (Abschnitt 18.7).
+
+**Übung 18.6** – `kubectl -n todo create job backup-uebung --from=cronjob/backup` (`backup-jetzt` gibt es seit Abschnitt 18.8 schon), warten, Logs lesen. Hilfs-Pod `backup-holen` mit eingebundenem Backup-PVC anlegen, `kubectl cp` auf den Rechner. Datenverlust simulieren, etwa mit `DELETE FROM "Aufgaben"`. Wiederherstellen: API auf 0, Tabellen entfernen, Sicherung mit `kubectl exec -i db-0 -- … psql` einspielen, API wieder hochfahren. Die Schritte stehen in Abschnitt 18.8, ab Kapitel 24 in den Skripten `backup-holen.sh` und `wiederherstellen.sh`.
+
+**Übung 18.7** – Der Vorschlag erhöht die Ausfallsicherheit nicht. Drei Replikas im StatefulSet sind drei voneinander unabhängige Datenbanken mit eigenem Speicher. Der Service verteilt Verbindungen auf alle drei, und jede Aufgabe landet in nur einer davon. Für Ausfallsicherheit braucht es Replikation durch die Datenbank selbst, eingerichtet von einem Operator, oder einen verwalteten Datenbankdienst. Im Lerncluster kommt hinzu, dass alle Nodes auf demselben Rechner laufen.

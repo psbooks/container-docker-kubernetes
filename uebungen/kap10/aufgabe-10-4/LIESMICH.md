@@ -7,7 +7,7 @@ Start (im Verzeichnis dieser Datei):
 
 Die Anwendung dieser Aufgabe läuft unter http://127.0.0.1:8081, damit die To-do-Anwendung aus `todo/` auf Port 8080 weiterlaufen kann.
 Sie startet aber nicht wie erwartet. Fehler finden, beheben und für jeden Fehler Symptom,
-entscheidende Logzeile und Korrektur festhalten. Lösung: Anhang F.
+entscheidende Logzeile und Korrektur festhalten. Lösung: `uebungen/kap10/LOESUNGEN.md` und Anhang F.
 
 Die Compose-Datei enthält schon Einstellungen aus Kapitel 11 (gemeinsame Schutzeinstellungen
 über `x-gehaertet`, schreibgeschütztes Dateisystem, Ressourcengrenzen, Service `backup`).
