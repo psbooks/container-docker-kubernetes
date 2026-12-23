@@ -7,7 +7,9 @@
 # Die fehlerhafte Version 1.2.1 gibt es absichtlich nicht als fertiges Image (Kapitel 26.8).
 # Gebaut werden nur Einträge mit neu: true, damit bestehende Images ihre Digests behalten.
 # Verlauf: 2026-12-07 alle zwölf Images; 2026-12-07 Oberfläche neu (nginx-unprivileged 1.30 + apk upgrade);
-#          2026-12-09 Oberfläche neu (Basis umgezogen nach nginx/nginx-unprivileged, nginx 1.30.8).
+#          2026-12-09 Oberfläche neu (Basis umgezogen nach nginx/nginx-unprivileged, nginx 1.30.8);
+#          2026-12-23 alle zehn todo-Images neu (.NET 10.0.16, aktuelle Systempakete).
+# laufzeitinfo bleibt unverändert: Kapitel 3, 4, 5 und 14 zeigen Digest und .NET-Version dieser Images.
 name: vorgefertigte-images
 
 on:
@@ -29,13 +31,13 @@ jobs:
         include:
           - { name: laufzeitinfo,     version: 1.0.0, context: projekt-a,                          target: final }
           - { name: laufzeitinfo,     version: 1.1.0, context: projekt-a,                          target: final }
-          - { name: todo-api,         version: 1.0.0, context: zwischenstaende/todo-1.0.0/backend,  target: api }
-          - { name: todo-api,         version: 1.1.0, context: zwischenstaende/todo-1.1.0/backend,  target: api }
-          - { name: todo-api,         version: 1.2.0, context: todo/backend,                        target: api }
-          - { name: todo-api-minimal, version: 1.2.0, context: todo/backend,                        target: api-minimal }
-          - { name: todo-migration,   version: 1.0.0, context: zwischenstaende/todo-1.0.0/backend,  target: migration }
-          - { name: todo-migration,   version: 1.1.0, context: zwischenstaende/todo-1.1.0/backend,  target: migration }
-          - { name: todo-migration,   version: 1.2.0, context: todo/backend,                        target: migration }
+          - { name: todo-api,         version: 1.0.0, context: zwischenstaende/todo-1.0.0/backend,  target: api, neu: true }
+          - { name: todo-api,         version: 1.1.0, context: zwischenstaende/todo-1.1.0/backend,  target: api, neu: true }
+          - { name: todo-api,         version: 1.2.0, context: todo/backend,                        target: api, neu: true }
+          - { name: todo-api-minimal, version: 1.2.0, context: todo/backend,                        target: api-minimal, neu: true }
+          - { name: todo-migration,   version: 1.0.0, context: zwischenstaende/todo-1.0.0/backend,  target: migration, neu: true }
+          - { name: todo-migration,   version: 1.1.0, context: zwischenstaende/todo-1.1.0/backend,  target: migration, neu: true }
+          - { name: todo-migration,   version: 1.2.0, context: todo/backend,                        target: migration, neu: true }
           - { name: todo-frontend,    version: 1.0.0, context: zwischenstaende/todo-1.0.0/frontend, target: laufzeit, neu: true }
           - { name: todo-frontend,    version: 1.1.0, context: zwischenstaende/todo-1.1.0/frontend, target: laufzeit, neu: true }
           - { name: todo-frontend,    version: 1.3.0, context: todo/frontend,                       target: laufzeit, neu: true, patch: uebungen/kap26/uebung-26-3/prioritaet-oberflaeche.patch }
